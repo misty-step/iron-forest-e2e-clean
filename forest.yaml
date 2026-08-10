@@ -1,0 +1,8 @@
+repo: misty-step/iron-forest-e2e
+agents:
+  builder: {poll: "/home/phaedrus/Development/misty-step/iron-forest-reforge/forest poll builder", interval: 5, timeout: 1800}
+  verifier: {poll: "/home/phaedrus/Development/misty-step/iron-forest-reforge/forest poll verifier", interval: 5, timeout: 1800}
+  fixer: {poll: "/home/phaedrus/Development/misty-step/iron-forest-reforge/forest poll fixer", interval: 5, timeout: 1800}
+checks:
+  - name: verify
+    run: ./verify.sh
