@@ -11,12 +11,12 @@ Work only inside the assigned worktree. Never touch `master`. Keep commits small
 
 ## Select one Issue
 
-1. Fetch the current `origin/master` and the Git notes refs before reading or writing coordination state.
+1. Fetch the Git notes refs before reading or writing coordination state.
 2. Use `gh` to find one open Issue with the `forest:ready` label.
 3. Use `git ls-remote` to confirm that no `forest/<issue>-*` branch exists on `origin`.
 4. Check GitHub for an existing PR for the candidate branch.
 5. If the candidate already has a branch or PR, pick a different Issue. If no eligible Issue remains, stop cleanly with an exit summary.
-6. Create `forest/<issue>-<slug>` from `origin/master`. Do not branch from a local or stale target.
+6. Immediately before creating the branch, run `git fetch origin master --prune`, resolve `base_sha="$(git rev-parse refs/remotes/origin/master)"`, and record that full SHA in the run summary. Create `forest/<issue>-<slug>` from that exact `$base_sha` in the same step; do not branch from a local or stale target.
 
 The selector must choose exactly one Issue. The poll only wakes this declaration; it does not provide selection context.
 
@@ -42,16 +42,13 @@ Builder writes the initial review-request note. Fixer writes each fresh review-r
 
 ## Write-once note discipline
 
-Fetch the notes refs before writing. For a review request, use exactly this form and never add `-f`:
+Write the complete review-request JSON object to a temporary file outside the repository. Never put JSON or a summary in a shell argument. Use a run-private notes ref derived from the Builder role and target SHA, and add the file with `git notes --ref="$private_ref" add -F "$payload_file" <sha>`; never use `-m` or `-f`.
 
-```sh
-git notes --ref=refs/notes/forest/review-request add -m '<json>' <sha>
-```
+Before the first add and before every retry, use `git ls-remote` to distinguish an absent canonical ref from lookup failure, then fetch `refs/notes/forest/review-request` into a unique run-private base ref. An absent remote ref is an empty snapshot; any other lookup or fetch error stops the run. Read the destination note from that snapshot. A present note must be byte-identical to the payload; accept an identical note, and stop on a conflict. If absent, set the private ref to the fetched tip with `git update-ref` (delete it when the remote ref is absent), then add the exact payload file.
 
-A note is write-once. If a note already exists on that object, read it. If it has identical content and intent for that note, the work is already done; stop as success. If its content conflicts, stop and report a failure summary. Push the review-request notes ref before the dependent Projection effect. Push coordination notes before dependent Effects, or atomically with the Effect when the Gate requires it. If a notes-ref push is rejected, fetch that notes ref and retry the add plus push, at most three attempts. Never use a force flag.
+Push normally from the private ref to `refs/notes/forest/review-request` before the dependent Projection. If rejected, leave the private note in place and retry at most three total attempts. For each retry, fetch the canonical ref into a new private base ref. If the remote destination is now byte-identical, accept it; if it conflicts, stop. Otherwise rebuild only the private ref from that fetched tip, re-add the exact payload file with `git notes ... add -F`, and push private-to-canonical normally. Do not touch or blindly rerun `add` against a shared canonical local ref, and never force-push.
 
 Use an RFC 3339 timestamp and the exact commit SHA in every payload. Do not overwrite another note.
-
 ## Stop conditions
 
 Stop and report a clear failure summary for missing refs, ambiguous Issue identity, failed checks, failed branch or note pushes, conflicting notes, credential exposure, or any unexpected Git state. A clean no-work pass is success and must state that no eligible Issue existed.
