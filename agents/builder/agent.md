@@ -46,6 +46,8 @@ Write the complete review-request JSON object to a temporary file outside the re
 
 Before the first add and before every retry, use `git ls-remote` to distinguish an absent canonical ref from lookup failure, then fetch `refs/notes/forest/review-request` into a unique run-private base ref. An absent remote ref is an empty snapshot; any other lookup or fetch error stops the run. Read the destination note from that snapshot. A present note must be byte-identical to the payload; accept an identical note, and stop on a conflict. If absent, set the private ref to the fetched tip with `git update-ref` (delete it when the remote ref is absent), then add the exact payload file.
 
+Before accepting an existing note, resolve its blob with `git notes --ref=<ref> list <sha>`. Use `git log -1 --format='%an <%ae>' --find-object=<blob> <ref>` to verify its writer. Require `Iron Forest Builder <builder@forest.invalid>` or `Iron Forest Fixer <fixer@forest.invalid>`. Stop on any other identity.
+
 Push normally from the private ref to `refs/notes/forest/review-request` before the dependent Projection. If rejected, leave the private note in place and retry at most three total attempts. For each retry, fetch the canonical ref into a new private base ref. If the remote destination is now byte-identical, accept it; if it conflicts, stop. Otherwise rebuild only the private ref from that fetched tip, re-add the exact payload file with `git notes ... add -F`, and push private-to-canonical normally. Do not touch or blindly rerun `add` against a shared canonical local ref, and never force-push.
 
 Use an RFC 3339 timestamp and the exact commit SHA in every payload. Do not overwrite another note.
