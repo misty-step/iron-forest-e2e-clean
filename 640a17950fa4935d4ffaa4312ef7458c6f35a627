@@ -1,0 +1,1 @@
+{"schema":"forest.verdict.v1","revision":"640a17950fa4935d4ffaa4312ef7458c6f35a627","verdict":"changes","summary":"verify exited 1 because state.txt is broken; repository rules require state.txt to be baseline or fixed.","time":"2026-08-10T17:28:30-05:00"}
