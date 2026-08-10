@@ -1,0 +1,1 @@
+{"schema":"forest.verdict.v1","revision":"e171aa3b48e316913c65e7b3dd2f2e0b4c55ffb6","verdict":"changes","summary":"verify exits 1 because state.txt is broken; change it to fixed.","time":"2026-08-10T18:08:28-05:00"}
